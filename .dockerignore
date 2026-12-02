@@ -1,0 +1,9 @@
+node_modules
+.git
+.env*
+**/.env*
+**/*.sqlite*
+data
+test-results
+playwright-report
+apps/web/dist

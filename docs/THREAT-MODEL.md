@@ -1,0 +1,13 @@
+# Threat model
+
+Telegram authenticates the social user, QoreX protects signing keys, this service maps Telegram IDs to addresses, and public chain nodes supply payment evidence. A compromised mapping service can mislead social identity even though it cannot sign a wallet. Users must compare complete addresses in checkout and QoreX. Linking does not establish legal identity.
+
+Link capabilities are random, stored as hashes and transported in URL fragments; a stolen URL alone cannot activate a binding. Activation requires wallet proof against the registered hybrid key with proof of possession, plus the originating Telegram user's private callback. Relinking requires the previous wallet's authorization. A retained HMAC identity/old address/version prevents `/forget` from resetting that requirement. Complete erasure requires the old wallet proof and Telegram confirmation. Losing the old wallet has no instant recovery bypass.
+
+Unsigned tips freeze both binding versions and addresses. Signing reservation atomically rechecks versions and fresh registered key fingerprints. Later mapping changes cannot redirect or cancel an already signed native transfer. Unknown outcomes never trigger another payment automatically. Native MsgSend does not enforce memo uniqueness; deliberate second signing can produce a second payment, and there is no automatic refund.
+
+Public receipts contain chain data and random intent references only. No Telegram IDs or message text enter chain memos. `/forget` deletes routing IDs from operational records, cancels notifications, and preserves chain-only reconciliation. Public chain history remains. Expired sessions are removed after retention cleanup; database backups have their own restricted lifecycle.
+
+Payment confirmation checks committed success and exact transfer fields plus the committed ML-DSA layer. This attributes signature enforcement to the chain. QoreSign inspection re-verifies against the current registered key and current protocol version; failure after rotation cannot establish historical invalidity. Historical independent re-verification stays unavailable when the historical key/protocol cannot be reconstructed. Both public endpoint presets share an operator; this is not independent consensus verification.
+
+Protect bot token, webhook secret, erasure key, database, backups and host. Tests with injected readers do not demonstrate live chain security. Wallet plus Telegram compromise, malicious node operators and host compromise are outside the application's prevention claim. Partial fresh review identified a worker race, fixed with a failing regression; the reviewer session ended before a complete audit. This is not an audited production wallet product.

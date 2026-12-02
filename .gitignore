@@ -1,0 +1,31 @@
+node_modules/
+dist/
+.env*
+!.env.example
+data/
+*.sqlite*
+.superpowers/
+test-results/
+playwright-report/
+*.log
+
+# Local planning, release packaging and one-off production diagnostics.
+docs/IMPLEMENTATION-LEDGER.md
+docs/superpowers/
+evidence/deployment-status.json
+scripts/read-webhook.mjs
+scripts/watch-webhook.mjs
+deploy/aws/stage-existing.sh
+deploy/aws/enable-existing-https.sh
+deploy/aws/update-branding.sh
+deploy/aws/update-token.sh
+deploy/aws/EXISTING-SERVER.md
+deploy/aws/README.md
+assets/submission/cover-prompt.txt
+assets/submission/how-its-made.txt
+
+# Original scaffold samples superseded by the root manifest/configuration.
+apps/web/.env.example
+apps/web/README.md
+apps/web/package.json
+!deploy/aws/.env.production.example

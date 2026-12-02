@@ -1,0 +1,26 @@
+import {mkdirSync} from 'node:fs';
+import {dirname} from 'node:path';
+import {serve} from '@hono/node-server';
+import {serveStatic} from '@hono/node-server/serve-static';
+import {Database} from './db';
+import {Service} from './service';
+import {QoreChain} from '../../../packages/core/src/chain';
+import {createApp} from './api';
+import {drainOutbox,handleUpdate,telegramSender} from './bot';
+const port=Number(process.env.PORT??3000),origin=process.env.APP_ORIGIN??`http://localhost:${port}`;
+const erasureKey=process.env.ERASURE_KEY;
+if(!erasureKey||erasureKey.length<32)throw new Error('Run npm run setup to create local configuration.');
+const token=process.env.TELEGRAM_BOT_TOKEN;
+if(token&&(!process.env.TELEGRAM_WEBHOOK_SECRET||!process.env.TELEGRAM_BOT_NAME))throw new Error('Configure bot name and webhook secret first.');
+if(process.env.NODE_ENV==='production'&&!origin.startsWith('https://'))throw new Error('Production requires HTTPS APP_ORIGIN.');
+const databasePath=process.env.DATABASE_PATH??'data/qorethanks.sqlite';
+mkdirSync(dirname(databasePath),{recursive:true});const db=new Database(databasePath);
+const service=new Service(db,new QoreChain(),{origin,botId:token?.split(':')[0]??'local-unconfigured',botName:process.env.TELEGRAM_BOT_NAME??'sendstockbot',erasureKey});
+const app=createApp(service,{webhookSecret:token?process.env.TELEGRAM_WEBHOOK_SECRET:undefined,onUpdate:u=>handleUpdate(service,u)});
+app.get('/assets/*',serveStatic({root:'./apps/web/dist'}));
+app.get('*',serveStatic({path:'./apps/web/dist/index.html'}));
+const server=serve({fetch:app.fetch,port,hostname:process.env.HOST??'127.0.0.1'},()=>console.log(`Send It running at ${origin}. Bot ${token?'configured':'not configured'}. Diana testnet only.`));
+const send=token?telegramSender(token):undefined;let running=false;
+const timer=setInterval(async()=>{if(running)return;running=true;try{await service.tick();if(send)await drainOutbox(service,send);}catch{console.error('Worker check failed; will retry.');}finally{running=false;}},1000);
+function stop(){clearInterval(timer);server.close(()=>{db.close();process.exit(0);});}
+process.on('SIGINT',stop);process.on('SIGTERM',stop);
